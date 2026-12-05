@@ -38,7 +38,7 @@ describe('Subscription Tools', () => {
 
   it('should register all subscription tools', () => {
     registerSubscriptionTools(mockServer);
-    expect(mockServer.registerTool).toHaveBeenCalledTimes(8);
+    expect(mockServer.registerTool).toHaveBeenCalledTimes(11);
     expect(registeredTools['create_subscription']).toBeDefined();
     expect(registeredTools['get_subscriptions']).toBeDefined();
     expect(registeredTools['get_active_subscriptions']).toBeDefined();
@@ -47,6 +47,48 @@ describe('Subscription Tools', () => {
     expect(registeredTools['deactivate_subscription']).toBeDefined();
     expect(registeredTools['delete_subscription_permanent']).toBeDefined();
     expect(registeredTools['reactivate_subscription']).toBeDefined();
+    expect(registeredTools['get_pending_subscriptions']).toBeDefined();
+    expect(registeredTools['confirm_pending_subscription']).toBeDefined();
+    expect(registeredTools['ignore_pending_subscription']).toBeDefined();
+  });
+
+  describe('pending subscriptions', () => {
+    it('get_pending_subscriptions should call GET /subscriptions/pending', async () => {
+      registerSubscriptionTools(mockServer);
+      (apiClient.get as any).mockResolvedValue([]);
+
+      await registeredTools['get_pending_subscriptions']({});
+
+      expect(apiClient.get).toHaveBeenCalledWith('/subscriptions/pending');
+    });
+
+    it('confirm_pending_subscription should POST overrides to confirm endpoint', async () => {
+      registerSubscriptionTools(mockServer);
+      (apiClient.post as any).mockResolvedValue({});
+
+      const result = await registeredTools['confirm_pending_subscription']({ id: 'sub_1', dueDate: '2026-05-10', amount: 49.9 });
+
+      expect(apiClient.post).toHaveBeenCalledWith('/subscriptions/sub_1/confirm', { dueDate: '2026-05-10', amount: 49.9 });
+      expect(result.content[0].text).toContain('Subscription confirmed');
+    });
+
+    it('ignore_pending_subscription should POST to ignore endpoint', async () => {
+      registerSubscriptionTools(mockServer);
+      (apiClient.post as any).mockResolvedValue({});
+
+      await registeredTools['ignore_pending_subscription']({ id: 'sub_1' });
+
+      expect(apiClient.post).toHaveBeenCalledWith('/subscriptions/sub_1/ignore', {});
+    });
+
+    it('confirm_pending_subscription should return API error on failure', async () => {
+      registerSubscriptionTools(mockServer);
+      (apiClient.post as any).mockRejectedValue(new ApiClientError('fail', 409, 'Conflict'));
+
+      const result = await registeredTools['confirm_pending_subscription']({ id: 'sub_1' });
+
+      expect(result.content[0].text).toMatch(/^API error 409/);
+    });
   });
 
   describe('create_subscription', () => {

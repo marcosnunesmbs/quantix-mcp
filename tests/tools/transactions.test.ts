@@ -95,7 +95,21 @@ describe('Transaction Tools', () => {
 
       await handler({ id: 'tx_1' });
 
-      expect(apiClient.patch).toHaveBeenCalledWith('/transactions/tx_1/pay');
+      expect(apiClient.patch).toHaveBeenCalledWith('/transactions/tx_1/pay', {});
+    });
+
+    it('should send optional confirmation details', async () => {
+      registerTransactionTools(mockServer);
+      const handler = registeredTools['pay_transaction'];
+      (apiClient.patch as any).mockResolvedValue({});
+
+      await handler({ id: 'tx_1', amount: 125.75, date: '2026-01-30', accountId: 'acc_1' });
+
+      expect(apiClient.patch).toHaveBeenCalledWith('/transactions/tx_1/pay', {
+        amount: 125.75,
+        date: '2026-01-30',
+        accountId: 'acc_1',
+      });
     });
 
     it('should return API error on failure', async () => {

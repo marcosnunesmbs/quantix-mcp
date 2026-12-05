@@ -69,6 +69,7 @@ export const AccountSchema = z.object({
   type: z.enum(["BANK_ACCOUNT", "WALLET", "SAVINGS_ACCOUNT", "INVESTMENT_ACCOUNT", "OTHER"]),
   initialBalance: z.number(),
   currentBalance: z.number().optional(),
+  hiddenFromBalance: z.boolean().optional(),
   createdAt: z.string().datetime().optional(),
   updatedAt: z.string().datetime().optional()
 });
@@ -228,14 +229,16 @@ export const UpdateCreditCardTransactionInput = z.object({
 export const CreateAccountInput = z.object({
   name: z.string(),
   type: z.enum(["BANK_ACCOUNT", "WALLET", "SAVINGS_ACCOUNT", "INVESTMENT_ACCOUNT", "OTHER"]),
-  initialBalance: z.number().optional()
+  initialBalance: z.number().optional(),
+  hiddenFromBalance: z.boolean().describe("Quando true, o saldo desta conta é desconsiderado do saldo geral (total do dashboard e saldo previsto)").optional()
 });
 
 export const UpdateAccountInput = z.object({
   id: z.string(),
   name: z.string().optional(),
   type: z.enum(["BANK_ACCOUNT", "WALLET", "SAVINGS_ACCOUNT", "INVESTMENT_ACCOUNT", "OTHER"]).optional(),
-  initialBalance: z.number().optional()
+  initialBalance: z.number().optional(),
+  hiddenFromBalance: z.boolean().describe("Quando true, o saldo desta conta é desconsiderado do saldo geral (total do dashboard e saldo previsto)").optional()
 });
 
 export const GetTransactionsInput = z.object({
@@ -310,6 +313,7 @@ export const SubscriptionSchema = z.object({
   creditCardId: z.string(),
   categoryId: z.string().describe("ID da categoria associada (use a ferramenta get_categories para encontrar o ID correto)").optional(),
   active: z.boolean(),
+  autoLaunch: z.boolean().optional(),
   createdAt: z.string().datetime().optional(),
   updatedAt: z.string().datetime().optional()
 });
@@ -319,7 +323,8 @@ export const CreateSubscriptionInput = z.object({
   amount: z.number().min(0.01).describe("Monthly amount charged"),
   billingDay: z.number().int().min(1).max(31).describe("Day of the month when the subscription is charged (1-31)"),
   creditCardId: z.string().describe("ID of the credit card used for this subscription"),
-  categoryId: z.string().describe("ID of the expense category").optional()
+  categoryId: z.string().describe("ID of the expense category").optional(),
+  autoLaunch: z.boolean().describe("Se true (padrão), a transação é lançada automaticamente no dia de cobrança; se false, fica pendente aguardando confirmação (confirm_pending_subscription)").optional()
 });
 
 export const UpdateSubscriptionInput = z.object({
@@ -329,5 +334,19 @@ export const UpdateSubscriptionInput = z.object({
   billingDay: z.number().int().min(1).max(31).optional(),
   creditCardId: z.string().describe("ID do cartão de crédito (obrigatório se o método de pagamento for CREDIT; use get_credit_cards para encontrar o ID)").optional(),
   categoryId: z.string().describe("ID da categoria associada (use a ferramenta get_categories para encontrar o ID correto)").optional(),
-  active: z.boolean().optional()
+  active: z.boolean().optional(),
+  autoLaunch: z.boolean().describe("Se true (padrão), a transação é lançada automaticamente no dia de cobrança; se false, fica pendente aguardando confirmação (confirm_pending_subscription)").optional()
+});
+
+export const PayTransactionInput = z.object({
+  id: z.string().describe("Transaction ID"),
+  amount: z.number().nonnegative().describe("Valor efetivamente pago. Se informado, substitui o valor da transação. Ignorado para transações de cartão de crédito").optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD").describe("Data efetiva do pagamento (YYYY-MM-DD). Se informada, substitui a data da transação. Ignorado para cartão de crédito").optional(),
+  accountId: z.string().describe("Conta efetivamente debitada/creditada (use get_accounts). Se informada, substitui a conta da transação. Ignorado para cartão de crédito").optional()
+});
+
+export const ConfirmSubscriptionInput = z.object({
+  id: z.string().describe("ID da assinatura pendente (use get_pending_subscriptions)"),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD").describe("Data de vencimento personalizada para a transação (YYYY-MM-DD)").optional(),
+  amount: z.number().min(0.01).describe("Valor personalizado para a transação (se diferente do valor da assinatura)").optional()
 });

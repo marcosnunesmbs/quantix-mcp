@@ -111,9 +111,20 @@ npm start
 | | `get_transactions` | List transactions — filters: `month`, `startDate`, `endDate`, `accountId`, `categoryId`, `creditCardId`, `type`, `paid` |
 | | `get_transaction` | Get transaction details by ID |
 | | `update_transaction` | Update a transaction (supports `mode`: SINGLE / PENDING / ALL for recurring/installments) |
-| | `pay_transaction` | Mark a transaction as paid/received |
+| | `pay_transaction` | Mark a transaction as paid/received — optional `amount`, `date`, `accountId` to confirm the actual payment (direct methods only) |
 | | `unpay_transaction` | Mark a transaction as unpaid |
 | | `delete_transaction` | Delete a transaction (supports `mode`: SINGLE / PENDING / ALL) |
+| **Subscriptions** | `create_subscription` | Create a new subscription (recurring payment on a credit card) |
+|  | `get_subscriptions` | List all subscriptions |
+|  | `get_active_subscriptions` | List all active subscriptions |
+|  | `get_subscription` | Get a subscription by ID |
+|  | `update_subscription` | Update a subscription |
+|  | `deactivate_subscription` | Deactivate a subscription (soft delete) |
+|  | `delete_subscription_permanent` | Permanently delete a subscription |
+|  | `reactivate_subscription` | Reactivate a deactivated subscription |
+|  | `get_pending_subscriptions` | List subscriptions awaiting confirmation for the current billing period |
+|  | `confirm_pending_subscription` | Confirm a pending subscription and create its transaction for the current billing period. Optionally override the due date and amount |
+|  | `ignore_pending_subscription` | Ignore a pending subscription for the current month (no transaction is created) |
 | **Settings** | `create_settings` | Create global user settings (only if not yet created) |
 | | `get_settings` | Get global settings |
 | | `update_settings` | Update global settings |

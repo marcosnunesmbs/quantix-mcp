@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { CreateSubscriptionInput, UpdateSubscriptionInput } from '../types/schemas.js';
+import { CreateSubscriptionInput, UpdateSubscriptionInput, ConfirmSubscriptionInput } from '../types/schemas.js';
 import { apiClient } from '../services/apiClient.js';
 import { handleToolError } from '../utils/toolHelpers.js';
 
@@ -150,6 +150,63 @@ export function registerSubscriptionTools(server: McpServer) {
         const subscription = await apiClient.patch(`/subscriptions/${id}/reactivate`, {});
         return {
           content: [{ type: 'text', text: `Subscription reactivated: ${JSON.stringify(subscription, null, 2)}` }]
+        };
+      } catch (error) {
+        return handleToolError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    'get_pending_subscriptions',
+    {
+      title: 'Get Pending Subscriptions',
+      description: 'List subscriptions awaiting confirmation for the current billing period (subscriptions with autoLaunch disabled). Use confirm_pending_subscription or ignore_pending_subscription to resolve them.',
+      inputSchema: z.object({})
+    },
+    async () => {
+      try {
+        const subscriptions = await apiClient.get('/subscriptions/pending');
+        return {
+          content: [{ type: 'text', text: `Pending subscriptions: ${JSON.stringify(subscriptions, null, 2)}` }]
+        };
+      } catch (error) {
+        return handleToolError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    'confirm_pending_subscription',
+    {
+      title: 'Confirm Pending Subscription',
+      description: 'Confirm a pending subscription and create its transaction for the current billing period. Optionally override the due date and amount.',
+      inputSchema: ConfirmSubscriptionInput
+    },
+    async ({ id, ...data }) => {
+      try {
+        const result = await apiClient.post(`/subscriptions/${id}/confirm`, data);
+        return {
+          content: [{ type: 'text', text: `Subscription confirmed: ${JSON.stringify(result, null, 2)}` }]
+        };
+      } catch (error) {
+        return handleToolError(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    'ignore_pending_subscription',
+    {
+      title: 'Ignore Pending Subscription',
+      description: 'Ignore a pending subscription for the current month (no transaction is created).',
+      inputSchema: z.object({ id: z.string().describe("ID da assinatura pendente (use get_pending_subscriptions)") })
+    },
+    async ({ id }) => {
+      try {
+        const result = await apiClient.post(`/subscriptions/${id}/ignore`, {});
+        return {
+          content: [{ type: 'text', text: `Subscription ignored for this month: ${JSON.stringify(result, null, 2)}` }]
         };
       } catch (error) {
         return handleToolError(error);

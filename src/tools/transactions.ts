@@ -5,7 +5,8 @@ import {
   GetTransactionsInput,
   UpdateTransactionInput,
   CreateCreditCardTransactionInput,
-  UpdateCreditCardTransactionInput
+  UpdateCreditCardTransactionInput,
+  PayTransactionInput
 } from '../types/schemas.js';
 import { apiClient } from '../services/apiClient.js';
 import { handleToolError } from '../utils/toolHelpers.js';
@@ -103,12 +104,12 @@ export function registerTransactionTools(server: McpServer) {
     'pay_transaction',
     {
       title: 'Pay Transaction',
-      description: 'Mark a transaction as paid/received',
-      inputSchema: z.object({ id: z.string().describe("Transaction ID") })
+      description: 'Mark a transaction as paid/received. Optionally confirm the actual amount, date and account of the payment (direct payment methods only — ignored for credit card transactions).',
+      inputSchema: PayTransactionInput
     },
-    async ({ id }) => {
+    async ({ id, ...details }) => {
       try {
-        const transaction = await apiClient.patch(`/transactions/${id}/pay`);
+        const transaction = await apiClient.patch(`/transactions/${id}/pay`, details);
         return {
           content: [{ type: 'text', text: `Transaction marked as paid: ${JSON.stringify(transaction, null, 2)}` }]
         };
