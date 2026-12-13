@@ -28,15 +28,17 @@ Create `.env` in the project root:
 QUANTIX_API_URL=https://api.quantix.example.com
 QUANTIX_API_KEY=your_api_key_here
 MCPPORT=3001
+# Optional for Remote HTTP + OAuth 2.1 mode:
+OAUTH_ISSUER=https://api.quantix.example.com
+MCP_PUBLIC_URL=https://mcp.quantix.example.com/mcp
 ```
 
-`QUANTIX_API_KEY` is required. `QUANTIX_API_URL` defaults to `https://api.quantix.example.com`.
+`QUANTIX_API_KEY` is required for stdio mode. In HTTP mode (`TRANSPORT=http`), clients authenticate per request using either an **OAuth 2.1 Bearer access token** (discovered via `/.well-known/oauth-protected-resource/mcp`) or an `x-api-key` header. `QUANTIX_API_URL` defaults to `https://api.quantix.example.com`.
 
 ## Authentication
 
-The MCP server uses **API Key authentication** via the `x-api-key` header for all requests to the Quantix API.
-
-While the Quantix web application uses JWT (Bearer) tokens, they expire in 15 minutes, which is unsuitable for a persistent MCP server. Users **must** generate an API Key in the Quantix web settings to use with this server.
+- **Stdio mode**: Uses `QUANTIX_API_KEY` via `x-api-key`.
+- **HTTP mode (OAuth 2.1 + API Key)**: Serves RFC 9728 Protected Resource Metadata at `/.well-known/oauth-protected-resource/mcp`, validates incoming `Authorization: Bearer <token>` or `x-api-key` credentials against `${QUANTIX_API_URL}/oauth/me`, and forwards the same credential to Quantix API requests via `AsyncLocalStorage` (`requestContext`).
 
 ## Architecture
 

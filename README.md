@@ -39,7 +39,18 @@ Create a `.env` file in the project root:
 QUANTIX_API_URL=https://api.quantix.example.com
 QUANTIX_API_KEY=your_api_key_here
 MCPPORT=3001
+# Optional (required for Remote HTTP + OAuth 2.1 mode behind reverse proxy)
+OAUTH_ISSUER=https://api.quantix.example.com
+MCP_PUBLIC_URL=https://mcp.quantix.example.com/mcp
 ```
+
+## Remote HTTP Mode & OAuth 2.1
+
+When `TRANSPORT=http` is set, the server exposes:
+
+- `GET /.well-known/oauth-protected-resource` and `GET /.well-known/oauth-protected-resource/mcp` — RFC 9728 Protected Resource Metadata pointing MCP clients to `OAUTH_ISSUER` (defaults to `QUANTIX_API_URL`).
+- `POST|GET|DELETE /mcp` — Streamable HTTP MCP endpoint supporting both **OAuth 2.1 Bearer tokens** (`Authorization: Bearer <access_token>`) and **API keys** (`x-api-key` or `api-key`). Unauthenticated or invalid requests return `401` with `WWW-Authenticate` (`resource_metadata`).
+- `GET /health` — Health check endpoint.
 
 ## Building the Project
 

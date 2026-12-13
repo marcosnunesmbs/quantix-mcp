@@ -1,10 +1,8 @@
 #!/usr/bin/env node
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import express, { type Request, type Response } from 'express';
 import { config } from './config.js';
-import { requestContext } from './services/requestContext.js';
+import { createHttpApp } from './httpApp.js';
 import { registerCategoryTools } from './tools/categories.js';
 import { registerCreditCardTools } from './tools/credit-cards.js';
 import { registerTransactionTools } from './tools/transactions.js';
@@ -54,47 +52,8 @@ async function startStdio() {
 }
 
 async function startHttp() {
-    const app = express();
-    app.use(express.json());
-
+    const app = createHttpApp(getServer);
     const port = parseInt(config.MCPPORT, 10);
-
-    const extractApiKey = (req: Request): string | undefined => {
-        const authHeader = req.headers['authorization'];
-        if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
-            return authHeader.slice(7);
-        }
-        const apiKeyHeader = req.headers['x-api-key'] ?? req.headers['api-key'];
-        if (typeof apiKeyHeader === 'string') {
-            return apiKeyHeader;
-        }
-        return undefined;
-    };
-
-    const mcpHandler = async (req: Request, res: Response) => {
-        const apiKey = extractApiKey(req);
-        if (!apiKey) {
-            res.status(401).json({ error: 'Missing authentication. Use Authorization: Bearer <key>, x-api-key, or api-key header.' });
-            return;
-        }
-
-        await requestContext.run({ apiKey }, async () => {
-            const transport = new StreamableHTTPServerTransport({});
-            const mcpServer = getServer();
-            // Cast needed: exactOptionalPropertyTypes causes onclose incompatibility with Transport interface
-            await mcpServer.connect(transport as never);
-            await transport.handleRequest(req, res, req.body);
-        });
-    };
-
-    // Handle GET (SSE stream), POST (JSON-RPC) and DELETE (session termination)
-    app.get('/mcp', mcpHandler);
-    app.post('/mcp', mcpHandler);
-    app.delete('/mcp', mcpHandler);
-
-    app.get('/health', (_req: Request, res: Response) => {
-        res.json({ status: 'ok', transport: 'http' });
-    });
 
     app.listen(port, () => {
         console.error(`Quantix MCP server running in HTTP mode on port ${port}`);
@@ -110,7 +69,9 @@ async function main() {
     }
 }
 
-main().catch(error => {
-    console.error('Server error:', error);
-    process.exit(1);
-});
+if (!process.env.VITEST) {
+    main().catch(error => {
+        console.error('Server error:', error);
+        process.exit(1);
+    });
+}

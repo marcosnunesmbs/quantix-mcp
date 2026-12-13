@@ -6,6 +6,9 @@ services:
     environment:
       TRANSPORT: http
       MCPPORT: ${MCPPORT:-3001}
+      QUANTIX_API_URL: ${QUANTIX_API_URL:-https://api.quantix.example.com}
+      OAUTH_ISSUER: ${OAUTH_ISSUER:-}
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-}
     labels:
       - "traefik.http.services.quantix-mcp.loadbalancer.server.port=${MCPPORT:-3001}"
     restart: unless-stopped

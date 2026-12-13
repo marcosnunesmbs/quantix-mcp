@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import { getRequestApiKey } from './requestContext.js';
+import { getRequestAuth, type RequestAuth } from './requestContext.js';
 
 export class ApiClientError extends Error {
   constructor(public message: string, public status: number, public statusText: string) {
@@ -8,17 +8,36 @@ export class ApiClientError extends Error {
   }
 }
 
-async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const url = `${config.QUANTIX_API_URL}${endpoint}`;
-  
-  const apiKey = getRequestApiKey() ?? config.QUANTIX_API_KEY;
-  if (!apiKey) {
-    throw new ApiClientError('No API key provided. Pass x-api-key header.', 401, 'Unauthorized');
+function resolveAuth(): RequestAuth | undefined {
+  const ctxAuth = getRequestAuth();
+  if (ctxAuth) return ctxAuth;
+  if (config.QUANTIX_API_KEY) {
+    return { type: 'apiKey', token: config.QUANTIX_API_KEY };
   }
+  return undefined;
+}
+
+async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  const baseUrl = config.QUANTIX_API_URL.replace(/\/+$/, '');
+  const url = `${baseUrl}${endpoint}`;
+
+  const auth = resolveAuth();
+  if (!auth) {
+    throw new ApiClientError(
+      'No authentication credentials provided. Use OAuth Bearer token or x-api-key header.',
+      401,
+      'Unauthorized',
+    );
+  }
+
+  const authHeader: Record<string, string> =
+    auth.type === 'bearer'
+      ? { Authorization: `Bearer ${auth.token}` }
+      : { 'x-api-key': auth.token };
 
   const headers = {
     'Content-Type': 'application/json',
-    'x-api-key': apiKey,
+    ...authHeader,
     ...options.headers,
   };
 
